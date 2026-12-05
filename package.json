@@ -1,0 +1,12 @@
+{
+  "name": "k5-webradio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Spectrum, monitor and digital-mode decoders for the browser",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "test": "node test/run-all.mjs",
+    "serve": "python3 -m http.server 8000"
+  }
+}
