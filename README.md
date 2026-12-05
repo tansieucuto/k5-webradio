@@ -20,6 +20,10 @@ Trang web tĩnh để **xem phổ, nghe và giải mã tín hiệu** từ bộ �
 | | **DTMF** | |
 | Công cụ | **Phát** | Tạo tín hiệu CW, RTTY, PSK, SSTV (từ ảnh của bạn), APRS, DTMF, FT8/FT4 để phát qua VOX, hoặc vòng lặp vào bộ giải mã để thử |
 
+Giao diện có **tiếng Việt và tiếng Anh** (nút VI / EN góc trên bên phải).
+
+Ở **FT8/FT4**, mỗi dòng giải mã có thêm ghi chú dễ hiểu: trạm đó ở nước nào, cách bạn bao xa và theo hướng nào, đang gọi CQ hay đang trả lời ai, và tín hiệu mạnh hay yếu. Nhập hô hiệu và ô lưới của bạn (ví dụ OK30 ở TP.HCM, OL21 ở Hà Nội) để thấy khoảng cách và lọc ra những lần có người gọi bạn. Dữ liệu nước lấy từ bộ Country Files (AD1C), không cần mạng.
+
 Mỗi chế độ có nút **Tín hiệu mẫu**: phát một tín hiệu chuẩn thẳng vào bộ giải mã, nên bạn thử được toàn bộ trang mà chưa cần nối đàm.
 
 Nút ghim (hình đinh ghim) giữ một chế độ chạy nền khi bạn chuyển sang chế độ khác, ví dụ vừa để FT8 chạy vừa xem SSTV.
@@ -42,7 +46,7 @@ git push -u origin main
 
 Trang phải chạy qua **https** (GitHub Pages đã có sẵn) thì trình duyệt mới cho dùng micro. Mở file `index.html` trực tiếp từ ổ đĩa sẽ không chạy.
 
-Mỗi lần sửa code, tăng số `VERSION` trong `sw.js` để điện thoại đã cài app nhận bản mới.
+Mỗi lần sửa code, tăng số `VERSION` trong `sw.js` (hiện là `k5wr-v2`) để điện thoại đã cài app nhận bản mới.
 
 Chạy thử trên máy: `python3 -m http.server 8000` rồi mở `http://localhost:8000`.
 
@@ -96,6 +100,8 @@ js/modes/                    mỗi chế độ một file: bộ giải mã + b�
 js/ui/                       thác nước, các khung kết quả, khung phát
 js/workers/ft8-worker.js     giải mã FT8/FT4 ngoài luồng giao diện
 js/vendor/ft8ts.mjs          thư viện FT8/FT4 (GPL-3.0)
+js/vendor/fast-dxcc.mjs      tra nước theo hô hiệu (MIT, dữ liệu AD1C Country Files)
+js/i18n.js, js/i18n-en.js    chuyển ngôn ngữ Việt / Anh
 test/                        kiểm tra mã hoá rồi giải mã lại cho từng chế độ (chạy: node test/run-all.mjs)
 ```
 
@@ -103,4 +109,4 @@ Mọi bộ giải mã nhận âm thanh mono 12 kHz qua `process(Float32Array)` v
 
 ## Giấy phép
 
-GPL-3.0, vì có dùng [ft8ts](https://github.com/e04/ft8ts) (chuyển từ WSJT-X, GPL-3.0). Bảng mã PSK varicode và CCIR 476 tra từ mã nguồn fldigi.
+GPL-3.0, vì có dùng [ft8ts](https://github.com/e04/ft8ts) (chuyển từ WSJT-X, GPL-3.0). Tra nước theo hô hiệu dùng [fast-dxcc](https://github.com/jakobkordez/ham-core) (MIT). Bảng mã PSK varicode và CCIR 476 tra từ mã nguồn fldigi.

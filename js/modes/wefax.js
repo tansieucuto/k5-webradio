@@ -1,3 +1,4 @@
+import { T } from '../i18n.js';
 import { Decoder } from './base.js';
 import { Downconverter, Goertzel } from '../dsp/dsp.js';
 
@@ -16,7 +17,7 @@ export class WefaxDecoder extends Decoder {
     this.aptE = 0; this.aptN = 0; this.aptMean = 0; this.startHits = 0; this.stopHits = 0;
     if (this.N === undefined) this.N = 0;
   }
-  markers() { return [{ f: 1500, kind: 'edge', label: 'đen' }, { f: 1900, kind: 'center', label: 'FAX' }, { f: 2300, kind: 'edge', label: 'trắng' }]; }
+  markers() { return [{ f: 1500, kind: 'edge', label: T('đen') }, { f: 1900, kind: 'center', label: 'FAX' }, { f: 2300, kind: 'edge', label: T('trắng') }]; }
   get P() { return this.Pn * (1 + this.params.slantPpm * 1e-6); }
 
   start() {
@@ -47,9 +48,9 @@ export class WefaxDecoder extends Decoder {
     this.gStart.reset(); this.gStop.reset(); this.aptE = 0; this.aptMean = 0;
     this.startHits = rs > 0.25 ? this.startHits + 1 : 0;
     this.stopHits = rp > 0.25 ? this.stopHits + 1 : 0;
-    if (this.startHits === 4 && !this.running) { this.emit({ type: 'info', text: 'Nhận tín hiệu bắt đầu (APT start)' }); this.start(); this.waitPhasing = true; }
+    if (this.startHits === 4 && !this.running) { this.emit({ type: 'info', text: T('Nhận tín hiệu bắt đầu (APT start)') }); this.start(); this.waitPhasing = true; }
     if (this.running && this.waitPhasing && this.startHits === 0 && this.len > this.fs * 3) { this.waitPhasing = false; this.phaseFrom = this.len; this.data = [new Uint8Array(1 << 20)]; this.len = 0; this.row = 0; this.phaseFrom = 0; this.emit({ type: 'clear' }); }
-    if (this.stopHits === 4 && this.running) { this.emit({ type: 'info', text: 'Nhận tín hiệu kết thúc (APT stop)' }); this.stop(); }
+    if (this.stopHits === 4 && this.running) { this.emit({ type: 'info', text: T('Nhận tín hiệu kết thúc (APT stop)') }); this.stop(); }
   }
   store(v) {
     const C = 1 << 20, ci = this.len >> 20;

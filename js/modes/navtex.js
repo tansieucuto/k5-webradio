@@ -1,21 +1,22 @@
+import { T } from '../i18n.js';
 import { Decoder, cpfsk } from './base.js';
 import { Downconverter, MovingAverage, ChannelSquelch } from '../dsp/dsp.js';
 
 // CCIR 476 (SITOR) code tables, 7-bit codes with exactly four 1 bits.
 const L = {}, F = {};
-const T = [
+const TBL = [
   [0x17, 'J', "'"], [0x1b, 'F', '!'], [0x1d, 'C', ':'], [0x1e, 'K', '('], [0x27, 'W', '2'], [0x2b, 'Y', '6'], [0x2d, 'P', '0'], [0x2e, 'Q', '1'],
   [0x35, 'G', '&'], [0x39, 'M', '.'], [0x3a, 'X', '/'], [0x3c, 'V', ';'], [0x47, 'A', '-'], [0x4b, 'S', '\x07'], [0x4d, 'I', '8'], [0x4e, 'U', '7'],
   [0x53, 'D', '$'], [0x55, 'R', '4'], [0x56, 'E', '3'], [0x59, 'N', ','], [0x5c, ' ', ' '], [0x63, 'Z', '"'], [0x65, 'L', ')'], [0x69, 'H', '#'],
   [0x6c, '\n', '\n'], [0x71, 'O', '9'], [0x72, 'B', '?'], [0x74, 'T', '5'], [0x78, '\r', '\r']
 ];
-for (const [c, l, f] of T) { L[c] = l; F[c] = f; }
+for (const [c, l, f] of TBL) { L[c] = l; F[c] = f; }
 export const C_LTRS = 0x5a, C_FIGS = 0x36, C_ALPHA = 0x0f, C_BETA = 0x33, C_REP = 0x66, C_C32 = 0x6a;
 const pop = v => { let n = 0; while (v) { n++; v &= v - 1; } return n; };
 
 export const NAVTEX_SUBJECTS = {
-  A: 'Cảnh báo hàng hải', B: 'Cảnh báo khí tượng', C: 'Báo cáo băng', D: 'Tìm kiếm cứu nạn', E: 'Dự báo thời tiết', F: 'Hoa tiêu',
-  G: 'AIS', H: 'LORAN', J: 'GNSS', K: 'Hỗ trợ hàng hải khác', L: 'Cảnh báo hàng hải (bổ sung)', V: 'Thông báo đặc biệt', Z: 'Không có tin'
+  A: T('Cảnh báo hàng hải'), B: T('Cảnh báo khí tượng'), C: T('Báo cáo băng'), D: T('Tìm kiếm cứu nạn'), E: T('Dự báo thời tiết'), F: T('Hoa tiêu'),
+  G: 'AIS', H: 'LORAN', J: 'GNSS', K: T('Hỗ trợ hàng hải khác'), L: T('Cảnh báo hàng hải (bổ sung)'), V: T('Thông báo đặc biệt'), Z: T('Không có tin')
 };
 
 export class NavtexDecoder extends Decoder {
@@ -120,8 +121,8 @@ export class NavtexDecoder extends Decoder {
 
 export function encodeNavtex(text, { fs = 12000, freq = 1000, shift = 170, phasing = 12 } = {}) {
   const inv = {};
-  for (const [c, l, f] of T) { if (!(l in inv)) inv[l] = { c, figs: false }; }
-  const figInv = {}; for (const [c, , f] of T) if (!(f in figInv)) figInv[f] = c;
+  for (const [c, l, f] of TBL) { if (!(l in inv)) inv[l] = { c, figs: false }; }
+  const figInv = {}; for (const [c, , f] of TBL) if (!(f in figInv)) figInv[f] = c;
   const M = []; let figs = false;
   for (const ch of text.toUpperCase().replace(/\n/g, '\r\n')) {
     if (inv[ch] && (!figs || ch === ' ' || ch === '\n' || ch === '\r' || !figInv[ch])) { if (figs && !(ch === ' ' || ch === '\r' || ch === '\n')) { M.push(C_LTRS); figs = false; } M.push(inv[ch].c); }

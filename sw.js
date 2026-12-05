@@ -1,9 +1,9 @@
 // Offline cache. Bump VERSION after changing any file so phones pick up the update.
-const VERSION = 'k5wr-v1';
+const VERSION = 'k5wr-v2';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
-  'js/app.js', 'js/audio/engine.js', 'js/audio/worklets.js', 'js/dsp/dsp.js',
+  'js/app.js', 'js/i18n.js', 'js/i18n-en.js', 'js/modes/ft8info.js', 'js/vendor/fast-dxcc.mjs', 'js/audio/engine.js', 'js/audio/worklets.js', 'js/dsp/dsp.js',
   'js/ui/waterfall.js', 'js/ui/views.js', 'js/ui/tx.js',
   'js/modes/registry.js', 'js/modes/base.js', 'js/modes/cw.js', 'js/modes/rtty.js', 'js/modes/psk.js', 'js/modes/afsk.js',
   'js/modes/navtex.js', 'js/modes/sstv.js', 'js/modes/wefax.js', 'js/modes/misc.js', 'js/modes/pocsag.js',

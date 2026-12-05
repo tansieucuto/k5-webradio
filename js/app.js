@@ -1,3 +1,4 @@
+import { T, L, LANG, setLang, translateDom } from './i18n.js';
 import { AudioEngine, DECODER_RATE } from './audio/engine.js';
 import { Waterfall } from './ui/waterfall.js';
 import { MODES, MODE_BY_ID } from './modes/registry.js';
@@ -7,7 +8,7 @@ import { TxView, demoSignal } from './ui/tx.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const icon = id => `<svg class="ic"><use href="#i-${id}"/></svg>`;
-const fmt = (v, d = 1) => Number(v).toFixed(d).replace('.', ',');
+const fmt = (v, d = 1) => (LANG === 'en' ? Number(v).toFixed(d) : Number(v).toFixed(d).replace('.', ','));
 
 // ---- persistence (localStorage may be missing or blocked) -------------------
 const store = {
@@ -57,8 +58,8 @@ const ft8 = {
     try {
       this.worker = new Worker(new URL('./workers/ft8-worker.js', import.meta.url), { type: 'module' });
       this.worker.onmessage = e => this.result(e.data);
-      this.worker.onerror = e => { toast('Không chạy được bộ giải mã FT8: ' + (e.message || 'lỗi worker')); };
-    } catch (e) { toast('Trình duyệt không hỗ trợ module worker cho FT8'); }
+      this.worker.onerror = e => { toast(T('Không chạy được bộ giải mã FT8: ') + (e.message || T('lỗi worker'))); };
+    } catch (e) { toast(T('Trình duyệt không hỗ trợ module worker cho FT8')); }
   },
   push(x, now) {
     const R = this.ring, L = R.length;
@@ -74,7 +75,7 @@ const ft8 = {
       this.done.add(slot); if (this.done.size > 50) this.done = new Set([...this.done].slice(-10));
       this.decode(slot, period, p);
     }
-    const v = views.ft8; if (v) v.setInfo(`${p.mode.toUpperCase()}  ·  còn ${((period - (t - slot)) / 1000).toFixed(0)} s${this.busy ? '  ·  đang giải mã' : ''}`);
+    const v = views.ft8; if (v) v.setInfo(`${p.mode.toUpperCase()}  ·  ${T('còn {s} s', { s: ((period - (t - slot)) / 1000).toFixed(0) })}${this.busy ? T('  ·  đang giải mã') : ''}`);
   },
   decode(slot, period, p) {
     this.ensure(); if (!this.worker) return;
@@ -108,9 +109,9 @@ engine.on(e => {
     const live = e.kind === 'live' || e.kind === 'file';
     const b = $('#btnStart'); b.classList.toggle('live', live);
     b.querySelector('use').setAttribute('href', live ? '#i-stop' : '#i-play');
-    b.querySelector('span').textContent = live ? 'Dừng' : 'Bắt đầu';
-    if (e.kind === 'file') toast(`Đang phát file ${e.label} vào bộ giải mã`);
-    if (e.kind === 'ended') toast('Hết file');
+    b.querySelector('span').textContent = live ? T('Dừng') : T('Bắt đầu');
+    if (e.kind === 'file') toast(T('Đang phát file {name} vào bộ giải mã', { name: e.label }));
+    if (e.kind === 'ended') toast(T('Hết file'));
     renderListenFacts();
     keepAwake(live);
   }
@@ -155,8 +156,8 @@ function viewFor(m) {
   let v;
   switch (m.output) {
     case 'text': v = new TextView(m); break;
-    case 'ft8': v = new FT8View(m, { getCall: () => store.get('tx', {}).call }); break;
-    case 'sstv': v = new SSTVView(m, { onManual: () => { getDecoder('sstv').startManual(params.sstv.manualMode); toast('Chờ xung đồng bộ của ' + params.sstv.manualMode); }, onStop: () => getDecoder('sstv').stop() }); break;
+    case 'ft8': v = new FT8View(m, { getMe: () => ({ call: params.ft8.myCall, grid: params.ft8.myGrid }) }); break;
+    case 'sstv': v = new SSTVView(m, { onManual: () => { getDecoder('sstv').startManual(params.sstv.manualMode); toast(T('Chờ xung đồng bộ của ') + params.sstv.manualMode); }, onStop: () => getDecoder('sstv').stop() }); break;
     case 'wefax': v = new WefaxView(m, {
       onStart: () => getDecoder('wefax').start(), onStop: () => getDecoder('wefax').stop(),
       onAlign: x => { const d = getDecoder('wefax'); d.params.offset = ((d.params.offset + x) % 1 + 1) % 1; v.redraw(d.renderAll()); },
@@ -176,7 +177,7 @@ function listenView() {
   const node = el('div', 'view');
   node.innerHTML = `
     <div class="intro">
-      <div class="lead">
+      <div class="lead">${L(`
         <h2>Nghe đàm qua máy tính hoặc điện thoại</h2>
         <ol>
           <li>Nối jack loa của đàm vào cổng mic/line (có bộ suy giảm và biến áp cách ly).</li>
@@ -184,7 +185,15 @@ function listenView() {
           <li>Chỉnh âm lượng đàm để thanh mức ở vùng xanh, đỉnh khoảng -20 đến -6 dB.</li>
           <li>Chọn chế độ ở cột trái. Nhấp lên thác nước để đặt tần số giải mã.</li>
         </ol>
-        <p style="margin:10px 0 0">Chưa có đàm? Mở một chế độ bất kỳ rồi bấm <b>Tín hiệu mẫu</b> để thử bộ giải mã ngay.</p>
+        <p style="margin:10px 0 0">Chưa có đàm? Mở một chế độ bất kỳ rồi bấm <b>Tín hiệu mẫu</b> để thử bộ giải mã ngay.</p>`, `
+        <h2>Listen to your radio on a computer or phone</h2>
+        <ol>
+          <li>Connect the radio's speaker jack to the mic/line input (through an attenuator and a 1:1 isolation transformer).</li>
+          <li>Pick the audio source in the top bar and press <b>Start</b>. The browser will ask for microphone access.</li>
+          <li>Set the radio volume so the level meter sits in the green, peaks around -20 to -6 dB.</li>
+          <li>Pick a mode on the left. Click the waterfall to set the decoder frequency.</li>
+        </ol>
+        <p style="margin:10px 0 0">No radio yet? Open any mode and press <b>Test signal</b> to try the decoder right away.</p>`)}
       </div>
       <div class="facts" id="facts"></div>
     </div>`;
@@ -194,12 +203,12 @@ function renderListenFacts() {
   const f = document.getElementById('facts'); if (!f) return;
   const ctx = engine.ctx;
   const rows = [
-    ['Trạng thái', engine.stream ? 'Đang nghe' : engine.fileNode ? 'Đang phát file' : 'Chưa bắt đầu'],
-    ['Nguồn', engine.stream?.getAudioTracks()[0]?.label || (engine.fileNode ? 'File' : '--')],
-    ['Tần số lấy mẫu', ctx ? `${ctx.sampleRate} Hz` : '--'],
-    ['Giải mã ở', `${DECODER_RATE} Hz`],
-    ['Độ phân giải phổ', ctx && engine.analyser ? `${fmt(ctx.sampleRate / engine.analyser.fftSize, 1)} Hz` : '--'],
-    ['Đang chạy nền', [...pinned].map(id => MODE_BY_ID[id]?.code).filter(Boolean).join(', ') || 'Không']
+    [T('Trạng thái'), engine.stream ? T('Đang nghe') : engine.fileNode ? T('Đang phát file') : T('Chưa bắt đầu')],
+    [T('Nguồn'), engine.stream?.getAudioTracks()[0]?.label || (engine.fileNode ? 'File' : '--')],
+    [T('Tần số lấy mẫu'), ctx ? `${ctx.sampleRate} Hz` : '--'],
+    [T('Giải mã ở'), `${DECODER_RATE} Hz`],
+    [T('Độ phân giải phổ'), ctx && engine.analyser ? `${fmt(ctx.sampleRate / engine.analyser.fftSize, 1)} Hz` : '--'],
+    [T('Đang chạy nền'), [...pinned].map(id => MODE_BY_ID[id]?.code).filter(Boolean).join(', ') || T('Không')]
   ];
   f.innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
 }
@@ -224,6 +233,12 @@ function buildControls(m) {
       const i = el('input'); i.type = 'number'; Object.assign(i, { min: c.min, max: c.max, step: c.step }); i.value = p[c.key]; i.dataset.key = c.key;
       i.onchange = () => { const v = Math.min(c.max, Math.max(c.min, +i.value)); i.value = v; setParam(m, c.key, v); };
       wrap.querySelector('.unit').appendChild(i);
+    } else if (c.type === 'text') {
+      wrap.innerHTML = `<span>${c.label}</span>`;
+      const i = el('input'); i.type = 'text'; i.placeholder = c.placeholder || ''; i.maxLength = c.maxLength || 40; i.value = p[c.key] || '';
+      i.style.width = '120px'; i.style.textTransform = 'uppercase'; i.autocapitalize = 'characters'; i.spellcheck = false;
+      i.onchange = () => setParam(m, c.key, i.value.trim().toUpperCase());
+      wrap.appendChild(i);
     } else if (c.type === 'range') {
       wrap.innerHTML = `<span>${c.label} <span class="val"></span></span>`;
       const i = el('input'); i.type = 'range'; Object.assign(i, { min: c.min, max: c.max, step: c.step }); i.value = p[c.key];
@@ -281,25 +296,25 @@ $('#btnPin').onclick = () => {
   if (pinned.has(active)) pinned.delete(active); else pinned.add(active);
   store.set('pinned', [...pinned]);
   $('#btnPin').setAttribute('aria-pressed', pinned.has(active) ? 'true' : 'false');
-  toast(pinned.has(active) ? 'Sẽ tiếp tục giải mã khi chuyển chế độ' : 'Chỉ giải mã khi đang mở');
+  toast(pinned.has(active) ? T('Sẽ tiếp tục giải mã khi chuyển chế độ') : T('Chỉ giải mã khi đang mở'));
   markRunning();
 };
 $('#btnCopy').onclick = async () => {
   const t = views[active]?.text?.() || '';
-  if (!t) { toast('Chưa có nội dung để sao chép'); return; }
-  try { await navigator.clipboard.writeText(t); toast('Đã sao chép'); } catch { toast('Không sao chép được'); }
+  if (!t) { toast(T('Chưa có nội dung để sao chép')); return; }
+  try { await navigator.clipboard.writeText(t); toast(T('Đã sao chép')); } catch { toast(T('Không sao chép được')); }
 };
-$('#btnSave').onclick = () => views[active]?.save ? views[active].save() : toast('Không có gì để lưu');
+$('#btnSave').onclick = () => views[active]?.save ? views[active].save() : toast(T('Không có gì để lưu'));
 $('#btnClear').onclick = () => views[active]?.clear?.();
 $('#btnDemo').onclick = async () => {
   const sig = await demoSignal(active, params[active]);
   if (!sig) return;
   try {
     if (!wf.analyser) { await engine.ensureContext(); attachAnalyser(); }
-    if (sig.at) toast(`Tín hiệu mẫu sẽ phát ở chu kỳ kế tiếp (${Math.ceil((sig.at - Date.now()) / 1000)} giây)`);
-    else toast(`Đang phát tín hiệu mẫu ${Math.round(sig.samples.length / DECODER_RATE)} giây`);
+    if (sig.at) toast(T('Tín hiệu mẫu sẽ phát ở chu kỳ kế tiếp ({s} giây)', { s: Math.ceil((sig.at - Date.now()) / 1000) }));
+    else toast(T('Đang phát tín hiệu mẫu {s} giây', { s: Math.round(sig.samples.length / DECODER_RATE) }));
     await engine.playTx(sig.samples, DECODER_RATE, { loopback: true, at: sig.at, volume: 0.5 });
-  } catch (e) { toast('Không phát được: ' + e.message); }
+  } catch (e) { toast(T('Không phát được: ') + e.message); }
 };
 
 // ---- input / start ------------------------------------------------------------------
@@ -307,27 +322,27 @@ async function refreshDevices() {
   const sel = $('#inputSelect'), cur = store.get('input', '');
   const ins = await AudioEngine.listInputs();
   sel.innerHTML = '';
-  sel.add(new Option('Micro mặc định', ''));
-  ins.forEach((d, i) => { if (d.deviceId && d.deviceId !== 'default') sel.add(new Option(d.label || `Đầu vào ${i + 1}`, d.deviceId)); });
+  sel.add(new Option(T('Micro mặc định'), ''));
+  ins.forEach((d, i) => { if (d.deviceId && d.deviceId !== 'default') sel.add(new Option(d.label || T('Đầu vào {n}', { n: i + 1 }), d.deviceId)); });
   sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
   const outs = await AudioEngine.listOutputs();
   if (outs.length && typeof AudioContext.prototype.setSinkId === 'function') {
     $('#outputField').hidden = false;
-    const os = $('#outputSelect'); os.innerHTML = ''; os.add(new Option('Mặc định', ''));
-    outs.forEach((d, i) => { if (d.deviceId && d.deviceId !== 'default') os.add(new Option(d.label || `Loa ${i + 1}`, d.deviceId)); });
+    const os = $('#outputSelect'); os.innerHTML = ''; os.add(new Option(T('Mặc định'), ''));
+    outs.forEach((d, i) => { if (d.deviceId && d.deviceId !== 'default') os.add(new Option(d.label || T('Loa {n}', { n: i + 1 }), d.deviceId)); });
   }
 }
 $('#inputSelect').onchange = async () => { store.set('input', $('#inputSelect').value); if (engine.stream) await start(); };
-$('#outputSelect').onchange = async () => { try { await engine.ensureContext(); await engine.setOutput($('#outputSelect').value); } catch (e) { toast('Không đổi được loa: ' + e.message); } };
+$('#outputSelect').onchange = async () => { try { await engine.ensureContext(); await engine.setOutput($('#outputSelect').value); } catch (e) { toast(T('Không đổi được loa: ') + e.message); } };
 
 async function start() {
   try {
     const label = await engine.startInput($('#inputSelect').value);
     attachAnalyser();
     await refreshDevices();
-    if (/micro|built-in|internal|tích hợp/i.test(label || '') && engine.settings.monitor) toast('Đang dùng micro trong máy: có thể bị hú nếu bật loa. Nên dùng tai nghe hoặc tắt loa.');
+    if (/micro|built-in|internal|tích hợp/i.test(label || '') && engine.settings.monitor) toast(T('Đang dùng micro trong máy: có thể bị hú nếu bật loa. Nên dùng tai nghe hoặc tắt loa.'));
   } catch (e) {
-    toast(e.name === 'NotAllowedError' ? 'Bạn chưa cho phép dùng micro' : 'Không mở được âm thanh: ' + e.message);
+    toast(e.name === 'NotAllowedError' ? T('Bạn chưa cho phép dùng micro') : T('Không mở được âm thanh: ') + e.message);
   }
 }
 $('#btnStart').onclick = async () => {
@@ -336,7 +351,7 @@ $('#btnStart').onclick = async () => {
 };
 $('#fileInput').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { await engine.playFile(f); attachAnalyser(); } catch (err) { toast('Không đọc được file: ' + err.message); }
+  try { await engine.playFile(f); attachAnalyser(); } catch (err) { toast(T('Không đọc được file: ') + err.message); }
   e.target.value = '';
 };
 navigator.mediaDevices?.addEventListener?.('devicechange', refreshDevices);
@@ -345,7 +360,7 @@ navigator.mediaDevices?.addEventListener?.('devicechange', refreshDevices);
 function bindMonitor() {
   const s = engine.settings;
   const mon = $('#btnMonitor');
-  const showMon = () => { mon.setAttribute('aria-pressed', s.monitor); mon.querySelector('use').setAttribute('href', s.monitor ? '#i-vol' : '#i-mute'); mon.querySelector('span').textContent = s.monitor ? 'Loa bật' : 'Loa tắt'; };
+  const showMon = () => { mon.setAttribute('aria-pressed', s.monitor); mon.querySelector('use').setAttribute('href', s.monitor ? '#i-vol' : '#i-mute'); mon.querySelector('span').textContent = s.monitor ? T('Loa bật') : T('Loa tắt'); };
   const save = p => { engine.apply(p); store.set('monitor', engine.settings); };
   mon.onclick = () => { save({ monitor: !s.monitor }); showMon(); }; showMon();
   const vol = $('#volume'); vol.value = s.volume; vol.oninput = () => save({ volume: +vol.value });
@@ -371,13 +386,13 @@ function bindMonitor() {
 $('#btnRec').onclick = () => {
   const b = $('#btnRec');
   if (!engine.recording) {
-    if (!engine.ctx) { toast('Bấm Bắt đầu trước khi ghi'); return; }
-    engine.startRecording(); b.classList.add('on'); b.querySelector('span').textContent = 'Dừng ghi';
-    recTimer = setInterval(() => { b.querySelector('span').textContent = `Dừng ghi ${Math.round((Date.now() - engine.recording.start) / 1000)} s`; }, 500);
+    if (!engine.ctx) { toast(T('Bấm Bắt đầu trước khi ghi')); return; }
+    engine.startRecording(); b.classList.add('on'); b.querySelector('span').textContent = T('Dừng ghi');
+    recTimer = setInterval(() => { b.querySelector('span').textContent = T('Dừng ghi {s} s', { s: Math.round((Date.now() - engine.recording.start) / 1000) }); }, 500);
     return;
   }
   clearInterval(recTimer);
-  const r = engine.stopRecording(); b.classList.remove('on'); b.querySelector('span').textContent = 'Ghi';
+  const r = engine.stopRecording(); b.classList.remove('on'); b.querySelector('span').textContent = T('Ghi');
   if (!r) return;
   const name = `k5_${new Date(r.start).toISOString().replace(/[-:]/g, '').slice(0, 15).replace('T', '_')}.wav`;
   const li = el('li', '', `<a href="#">${icon('download')}${name}</a><span>${Math.round(r.seconds)} s</span>`);
@@ -408,7 +423,7 @@ const wfMin = $('#wfMin'), wfMax = $('#wfMax');
 wfMin.value = wfs.minDb; wfMax.value = wfs.maxDb; wf.minDb = wfs.minDb; wf.maxDb = wfs.maxDb;
 wfMin.oninput = () => { wf.minDb = wfs.minDb = Math.min(+wfMin.value, wf.maxDb - 10); store.set('wf', wfs); };
 wfMax.oninput = () => { wf.maxDb = wfs.maxDb = Math.max(+wfMax.value, wf.minDb + 10); store.set('wf', wfs); };
-$('#wfAuto').onclick = () => { const r = wf.autoLevel(); if (!r) { toast('Chưa có tín hiệu để chỉnh'); return; } wfMin.value = wfs.minDb = r.minDb; wfMax.value = wfs.maxDb = r.maxDb; store.set('wf', wfs); };
+$('#wfAuto').onclick = () => { const r = wf.autoLevel(); if (!r) { toast(T('Chưa có tín hiệu để chỉnh')); return; } wfMin.value = wfs.minDb = r.minDb; wfMax.value = wfs.maxDb = r.maxDb; store.set('wf', wfs); };
 $('#wfSpeed').value = wfs.speed; wf.speed = +wfs.speed; $('#wfSpeed').onchange = e => { wf.speed = wfs.speed = +e.target.value; store.set('wf', wfs); };
 $('#wfPalette').value = wfs.palette; wf.setPalette(wfs.palette); $('#wfPalette').onchange = e => { wfs.palette = e.target.value; wf.setPalette(wfs.palette); store.set('wf', wfs); };
 $('#wfPause').onclick = () => { wf.paused = !wf.paused; $('#wfPause').setAttribute('aria-pressed', wf.paused); };
@@ -442,11 +457,18 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 $('#btnInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#btnInstall').hidden = true; };
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
 
+// ---- language ---------------------------------------------------------------------------------
+for (const b of document.querySelectorAll('#langSeg button')) {
+  b.classList.toggle('on', b.dataset.l === LANG);
+  b.onclick = () => { if (b.dataset.l === LANG) return; setLang(b.dataset.l); location.reload(); };
+}
+
 // ---- boot ----------------------------------------------------------------------------------------
+translateDom();
 buildRail();
 bindMonitor();
 applyRange();
 selectMode(active);
 refreshDevices().catch(() => { });
-if (!window.isSecureContext) toast('Cần mở bằng https (ví dụ GitHub Pages) để dùng micro');
+if (!window.isSecureContext) toast(T('Cần mở bằng https (ví dụ GitHub Pages) để dùng micro'));
 window.k5 = { engine, wf, decoders, params, views, ft8 }; // handy for debugging in the console

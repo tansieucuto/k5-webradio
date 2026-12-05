@@ -1,3 +1,4 @@
+import { T } from '../i18n.js';
 import { Decoder } from './base.js';
 import { Downconverter, MovingAverage } from '../dsp/dsp.js';
 
@@ -97,7 +98,7 @@ export class SSTVDecoder extends Decoder {
     }
     if (ones & 1) return; // even parity
     const key = BY_VIS[code];
-    if (!key) { this.emit({ type: 'info', text: `VIS lạ: ${code}` }); return; }
+    if (!key) { this.emit({ type: 'info', text: T('VIS lạ: {code}', { code }) }); return; }
     // refine: find the leader->start-bit edge (1900 -> 1200) near E-300 ms
     let bestT = -300, bestErr = 1e9;
     for (let t = -312; t <= -288; t += 0.5) {
